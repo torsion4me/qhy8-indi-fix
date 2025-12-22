@@ -20,10 +20,15 @@
 #
 
 # rename the original indi_qhy_ccd driver
-sudo mv /usr/bin/indi_qhy_ccd /usr/bin/indi_qhy_ccd-original
+# comment this line out if you want to keep the original driver
+if [ ! -f "/usr/bin/indi_qhy_ccd-original" ]; then
+    echo "/usr/bin/indi_qhy_ccd-original not found."
+    echo "Renaming /usr/bin/indi_qhy_ccd to /usr/bin/indi_qhy_ccd-original"
+    sudo mv /usr/bin/indi_qhy_ccd /usr/bin/indi_qhy_ccd-original
+fi
 
 # copy and rename the QHY8 modded driver into the /usr/bin location
-sudo cp qhy8-mod-indi_qhy_ccd /usr/bin/indi_qhy_ccd
+sudo cp indi_qhy_ccd_20251220 /usr/bin/indi_qhy_ccd
 
 # make sure it has execution permissions
 sudo chmod +x /usr/bin/indi_qhy_ccd
@@ -31,6 +36,11 @@ sudo chmod +x /usr/bin/indi_qhy_ccd
 # copy the working firmware file into qhy firmware directory
 # this firmware is provided via JCASTRO as is.
 sudo cp v2QHY8.HEX /lib/firmware/qhy/v2QHY8.HEX
+if [ ! -f "/lib/firmware/qhy/v2QHY8.HEX" ]; then
+    echo "/lib/firmware/qhy/v2QHY8.HEX not found."
+    echo "Copying v2QHY8.HEX to /lib/firmware/qhy/v2QHY8.HEX"
+    sudo cp v2QHY8.HEX /lib/firmware/qhy/v2QHY8.HEX
+fi
 
 # cd into the qhy firmware directory
 cd /lib/firmware/qhy
