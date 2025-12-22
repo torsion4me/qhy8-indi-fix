@@ -1,5 +1,9 @@
 # QHY8 Support for INDI 2.1.5+
 
+## Fixed 
+- ✅ Bayer pattern handling (RGGB for 1x1, MONO for binned)
+- ✅ Fixed up the effective sensor size in config (3040 x 2016)
+
 ## Firmware
 - File: v2QHY8.HEX (or your specific firmware name)
 - VID:PID: 1618:6001
