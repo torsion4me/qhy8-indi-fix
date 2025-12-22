@@ -1,0 +1,361 @@
+--- qhy_ccd_v2.1.5-20250921.cpp	2025-09-21 10:06:38
++++ qhy_ccd_v2.1.5-20251220-qhy8-mod.cpp	2025-12-22 19:11:15
+@@ -408,6 +408,20 @@
+     {
+         // N.B. AFAIK, there is no way to switch image formats.
+         CaptureFormat format;
++
++        /// ------------------------------------------------------------------
++        /// Add this just above addCaptureFormat(format);
++        /// around line 410
++        /// This will force the Format to RGGB as well as set HAS_BAYER matrix
++        /// Crude Fix for the old QHY8 - Bram (1 of 16)
++        if (std::string(m_CamID, 4) == "QHY8")
++        {
++            //  format = {"INDI_RAW", "RGGB", 16, true};
++            BayerTP[2].setText("RGGB");
++            SetCCDCapability(GetCCDCapability() | CCD_HAS_BAYER);
++        }
++        /// -----------------------------------------------------------------
++
+         if (GetCCDCapability() & CCD_HAS_BAYER)
+         {
+             format = {"INDI_RAW", "RAW", 16, true};
+@@ -781,6 +795,19 @@
+         m_SupportedBins[Bin3x3] = IsQHYCCDControlAvailable(m_CameraHandle, CAM_BIN3X3MODE) == QHYCCD_SUCCESS;
+         m_SupportedBins[Bin4x4] = IsQHYCCDControlAvailable(m_CameraHandle, CAM_BIN4X4MODE) == QHYCCD_SUCCESS;
+ 
++        /// ------------------------------------------------------------------
++        /// Add this to the top of the "Bin Modes" - section, around line 801
++        /// Just above 'auto supported = ..'
++        /// Add support for binning, 1x1, 2x2 and 4x4.
++        /// Crude Fix for the old QHY8 - JCASTRO, Bram (2 of 16)
++        if (std::string(m_CamID, 4) == "QHY8") {
++	        m_SupportedBins[Bin1x1] = true;
++            m_SupportedBins[Bin2x2] = true;
++            m_SupportedBins[Bin3x3] = false; // not supported by QHY8
++            m_SupportedBins[Bin4x4] = true;
++        }
++        /// ------------------------------------------------------------------
++
+         auto supported = std::any_of(m_SupportedBins + 1, m_SupportedBins + 4, [](bool value)
+         {
+             return value;
+@@ -807,6 +834,17 @@
+             //NEW CODE - format modifier %zu --> %u
+             LOGF_INFO("Number of read modes: %u", numReadModes);
+         }
++
++        /// ------------------------------------------------------------------
++        /// Add this to the top of the "Read Modes" - section, around line 839
++        /// Just above 'readModeInfo'
++        /// Add support for Slow (0) and Fast/noisy (1) readout
++        /// Crude Fix for the old QHY8 - JCASTRO, Bram (3 of 16)
++        if (std::string(m_CamID, 4) == "QHY8")
++         {
++              HasReadMode = true;
++         }
++        /// ------------------------------------------------------------------
+ 
+         readModeInfo = new QHYReadModeInfo[numReadModes];
+ 
+@@ -837,6 +875,24 @@
+             }
+         }
+ 
++        /// ------------------  OBSOLETE  -------------------------------
++        /// Add this to the middle of "Read Modes" - section, around line 861
++        /// just after the for loop that fills readModeInfo[]
++        /// Override incorrect read mode effective dimensions for QHY8
++        /// Crude Fix for the old QHY8 - Bram (4 of 16)
++        //if (std::string(m_CamID, 4) == "QHY8")
++        //{
++        //    // Override incorrect read mode dimensions for QHY8
++        //    for (uint32_t rm = 0; rm < numReadModes; rm++)
++        //    {
++        //        //readModeInfo[rm].subW = 3040; // commented out, assumes subW = 3040
++        //        //readModeInfo[rm].subH = 2016; // commented out, assumes subH = 2016
++        //    }
++        //    //LOG_INFO("QHY8: Corrected read mode effective dimensions to 3040x2016");
++        //    //LOG_INFO("QHY8: Read mode effective dimensions not corrected, assumes 3040x2016");
++        //}
++        /// ----------------------------------------------------------------
++
+         //Correctly initialize current read mode
+         ret = GetQHYCCDReadMode(m_CameraHandle, &currentQHYReadMode);
+         if (ret == QHYCCD_SUCCESS && numReadModes > 1)
+@@ -859,6 +915,21 @@
+         ////////////////////////////////////////////////////////////////////
+         /// Streaming Support
+         ////////////////////////////////////////////////////////////////////
++
++        /// ------------------------------------------------------------------------
++        /// Add this to the top of "Streaming Support" - section, around line 903
++        /// just above ret = IsQHYCCDControlsAvailable()
++        /// There is no support for streaming, so hence a LOG comment added
++        /// However alternative use bin 4x4 and exposure 0.5s - to simulate live view :)
++        /// Crude Fix for the old QHY8 - JCASTRO, Bram (5 of 16)
++	    if (std::string(m_CamID, 4) == "QHY8")
++        {
++            // Try to enable streaming mode for QHY8
++            LOG_INFO("QHY8 cannot do live streaming ... alt - 4x4 bin and 0.5s exposure.");
++        
++        }
++	    /// ------------------------------------------------------------------------
++
+         ret = IsQHYCCDControlAvailable(m_CameraHandle, CAM_LIVEVIDEOMODE);
+         if (ret == QHYCCD_SUCCESS)
+         {
+@@ -915,6 +986,17 @@
+                 SetQHYCCDParam(m_CameraHandle, CONTROL_SPEED, 1);
+         }
+ 
++        /// ------------------------------------------------------------------------
++        /// Add this to the end of "Camera Speed Support" - section, around line 903
++        /// just above LOGF_DEBUG
++        /// Add support for USB Speed
++        /// Crude Fix for the old QHY8 - JCASTRO, Bram (6 of 16)
++        if (std::string(m_CamID, 4) == "QHY8")
++        {
++            HasUSBSpeed = true;
++        }
++        /// ------------------------------------------------------------------------
++
+         LOGF_DEBUG("USB Speed Control: %s", HasUSBSpeed ? "True" : "False");
+ 
+         ////////////////////////////////////////////////////////////////////
+@@ -926,6 +1008,17 @@
+             HasGain = true;
+         }
+ 
++        /// ----------------------------------------------------------------
++        /// Add this to the end of "Gain Support" - section, around line 921
++        /// just above the LOGF_DEBUG
++        /// Add support for gain control
++        /// Crude Fix for the old QHY8 - JCASTRO, Bram (7 of 16)
++        if (std::string(m_CamID, 4) == "QHY8")
++        {
++            HasGain = true;
++        }
++        /// ----------------------------------------------------------------
++
+         LOGF_DEBUG("Gain Control: %s", HasGain ? "True" : "False");
+ 
+         ////////////////////////////////////////////////////////////////////
+@@ -933,9 +1026,20 @@
+         ////////////////////////////////////////////////////////////////////
+         ret = IsQHYCCDControlAvailable(m_CameraHandle, CONTROL_OFFSET);
+         if (ret == QHYCCD_SUCCESS)
++        {
++            HasOffset = true;
++        }
++
++        /// ----------------------------------------------------------------
++        /// Add this at the end of Offset Support - section, around line 932
++        /// just above LOGF_DEBUG
++        /// Add support for Offset control
++        /// Crude Fix for the old QHY8 - JCASTRO, Bram (8 of 16)
++        if (std::string(m_CamID, 4) == "QHY8")
+         {
+             HasOffset = true;
+         }
++        /// ----------------------------------------------------------------
+ 
+         LOGF_DEBUG("Offset Control: %s", HasOffset ? "True" : "False");
+ 
+@@ -1005,6 +1109,18 @@
+         ////////////////////////////////////////////////////////////////////
+         ret = IsQHYCCDControlAvailable(m_CameraHandle, CONTROL_TRANSFERBIT);
+         HasTransferBit = (ret == QHYCCD_SUCCESS);
++
++        /// --------------------------------------------------------
++        /// Add this to the 8bit Support - section, around line 1004
++        /// just before LOGF_DEBUG and CAM_BIN2X2MODE
++        /// Add support for 8-bit read
++        /// Crude fix for the old QHY8 - JCASTRO, Bram (9 of 16)
++        if (std::string(m_CamID, 4) == "QHY8")
++        {
++            // HasTransferBit = true;
++        }
++        /// ---------------------------------------------------------
++
+         LOGF_DEBUG("Has Transfer Bit control? %s", HasTransferBit ? "True" : "False");
+ 
+         ////////////////////////////////////////////////////////////////////
+@@ -1114,6 +1230,21 @@
+ 
+         LOGF_DEBUG("Overscan Area Support: %s", HasOverscanArea ? "True" : "False");
+ 
++
++        ///----------------------------------------------------------------------------------------------
++        /// Around line 1200, after setting capabilities
++        /// Add INFO notification that QHY8 doesn't suport mid-exposure cancellation
++        /// TO BE ADDED
++        /// Crude fix for old QHY8 - Bram (10 of 16)
++        if (std::string(m_CamID, 4) == "QHY8")
++        {
++            // QHY8 doesn't support exposure abort reliably
++            cap &= ~CCD_CAN_ABORT;  // Remove abort capability
++
++            LOG_WARN("QHY8 does not support mid-exposure abort. Please wait for exposures to complete.");
++        }
++        ///-----------------------------------------------------------------------------------------------
++
+         // Set Camera Capability
+         SetCCDCapability(cap);
+ 
+@@ -1206,14 +1337,73 @@
+             return false;
+         }
+ 
++        /// ----------------- TO BE REMOVED --------------------------------------------
++        /// Add this logging for debugging purposes
++        /// Just after GetQHYCCDChipInfo
++        /// Using LOGF_INFO() instead of LOGF_DEBUG() (= with parameters)
++        /// Crude Fix for the old QHY8 - Bram (11 of 16)
++        LOGF_DEBUG("GetQHYCCDChipInfo returned: chipW=%.2f chipH=%.2f imageW=%d imageH=%d pixelW=%.2f pixelH=%.2f bpp=%d",
++                chipw, chiph, sensorROI.subW, sensorROI.subH, pixelw, pixelh, bpp);
++
++        LOGF_DEBUG("GetQHYCCDEffectiveArea returned: subX=%d subY=%d subW=%d subH=%d",
++                effectiveROI.subX, effectiveROI.subY, effectiveROI.subW, effectiveROI.subH);
++
++        if (HasReadMode && currentQHYReadMode < numReadModes)
++        {
++            LOGF_INFO("Current read mode info: id=%d label=%s subW=%d subH=%d",
++                    readModeInfo[currentQHYReadMode].id, readModeInfo[currentQHYReadMode].label,
++                    readModeInfo[currentQHYReadMode].subW, readModeInfo[currentQHYReadMode].subH);
++        }
++        /// ----------------------------------------------------------------
++
+         LOGF_DEBUG("GetQHYCCDChipInfo: chipW :%g chipH: %g imageW: %d imageH: %d pixelW: %g pixelH: %g bbp %d", chipw,
+                    chiph, sensorROI.subW, sensorROI.subH, pixelw, pixelh, bpp);
+ 
++        /// -------------------------------------------------------------
++        /// Just after GetQHYCCDChipInfo
++        /// Total number of pixels: 3328 (H) × 2030 (V) approx. 6.31M pixels
++        /// Number of effective pixels: 3040 (H) × 2016 (V) approx. 6.15M pixels
++        /// Number of active pixels: 3040 (H) × 2016 (V) approx. 6.11M pixels
++        /// Set proper Chip Info Dimensions for QHY8 - 3040 x 2016 px
++        /// Crude Fix for the old QHY8 - Bram (12 of 16)
++        if (std::string(m_CamID, 4) == "QHY8")
++        {
++            LOGF_DEBUG("QHY8: SDK reported Sensor/Chip Info %dx%d", 
++                    sensorROI.subW, sensorROI.subH);
++            //sensorROI.subW = 3040;
++            //sensorROI.subH = 2016;
++            // Also fix chip dimensions for proper FOV calculation
++            //chipw = 3040 * pixelw / 1000.0;  // Convert to mm
++            //chiph = 2016 * pixelh / 1000.0;
++        }
++        /// ----------------------------------------------------------------
++
+         rc = GetQHYCCDEffectiveArea(m_CameraHandle, &effectiveROI.subX, &effectiveROI.subY, &effectiveROI.subW, &effectiveROI.subH);
+         if (rc == QHYCCD_SUCCESS)
+         {
+-            LOGF_DEBUG("GetQHYCCDEffectiveArea: subX :%d subY: %d subW: %d subH: %d", effectiveROI.subX, effectiveROI.subY,
+-                       effectiveROI.subW, effectiveROI.subH);
++
++            /// Use effectiveROI instead of sensorROI for default image size
++            /// Just after declaring sensorROI & effectiveROI
++            /// QHY8 (Sony ICX413AQ) active area 3040 x 2016 px within 
++            /// effective cold be per camera head
++            /// Crude Fix for the old QHY8 - Bram (13 of 16)
++            if (std::string(m_CamID, 4) == "QHY8")
++            {
++                // Override if QHY reports wrong values
++                if (effectiveROI.subW != 3040 || effectiveROI.subH != 2016)
++                {
++                    LOGF_INFO("QHY8: SDK reported effective area %dx%d (not adjusted)", 
++                            effectiveROI.subW, effectiveROI.subH);
++                    //effectiveROI.subX = 16; // (3040 - 3008) / 2
++                    //effectiveROI.subY = 8; // (2016 - 2000) / 2
++                    //effectiveROI.subW = 3040;
++                    //effectiveROI.subH = 2016;
++                }
++                IgnoreOverscanArea = true;
++            }
++            ///----------------------------------------------------------------
++
++            /// Just after GetQHYCCDEffectiveArea
+         }
+         // JM 2021-04-07: If effective ROI fails, we shouldn't IgnoreOverscanArea
+         else
+@@ -1249,6 +1439,25 @@
+     nbuf = PrimaryCCD.getXRes() * PrimaryCCD.getYRes() * PrimaryCCD.getBPP() / 8;
+     PrimaryCCD.setFrameBufferSize(nbuf);
+ 
++    /// ----------------------------------------------------------------------------
++    /// At the end of setupParams(), after SetCCDParams and PrimaryCCD.setFrameBufferSize:
++    /// Load saved frame from config if available
++    /// QHY8 specific: Restore saved frame from Config .xml file
++    /// Crude Fix for the old QHY8 - Bram (14 of 16)
++    if (std::string(m_CamID, 4) == "QHY8")
++    {
++        double x, y, w, h;
++        if (IUGetConfigNumber(getDeviceName(), "CCD_FRAME", "X", &x) == 0 &&
++            IUGetConfigNumber(getDeviceName(), "CCD_FRAME", "Y", &y) == 0 &&
++            IUGetConfigNumber(getDeviceName(), "CCD_FRAME", "WIDTH", &w) == 0 &&
++            IUGetConfigNumber(getDeviceName(), "CCD_FRAME", "HEIGHT", &h) == 0)
++        {
++            UpdateCCDFrame(x, y, w, h);
++            LOGF_INFO("QHY8: Restored frame from config: x=%d y=%d w=%d h=%d", (int)x, (int)y, (int)w, (int)h);
++        }
++    }
++    // ----------------------------------------------------------------------------
++
+     if (HasStreaming())
+     {
+         Streamer->setPixelFormat(INDI_MONO);
+@@ -1412,7 +1621,22 @@
+     {
+         InExposure = false;
+         return true;
++    }
++
++    /// ----------------------------------------------------------------
++    /// QHY8 cannot abort - must wait for exposure to complete
++    // Not convinced this works
++    /// Crude fix for old QHY8 - Bram (15 of 16)
++    if (std::string(m_CamID, 4) == "QHY8")
++    {
++        LOG_WARN("QHY8 cannot abort mid-exposure. Waiting for exposure to complete naturally...");
++        LOG_INFO("Abort not supported - exposure will complete normally.");
++    
++        // Return false to indicate abort failed/not supported
++        // This keeps the exposure state active and progress updates continue        
++        return false;
+     }
++    /// --------------------------------------------------------------
+ 
+     LOG_DEBUG("Aborting camera exposure...");
+ 
+@@ -1495,6 +1719,29 @@
+     }
+ 
+     PrimaryCCD.setBin(hor, ver);
++
++    ///---------------------------------------------------------------
++    /// Update Bayer matrix info for FITS header based on binning
++    /// It actually removes the BAYERPAT keyword.
++    /// Just after PrimaryCCD.setBin(hor, ver);
++    /// Also see "Fix 1 of 11" above in Connect()
++    /// Crude fix for olf QHY8 - Bram (16 of 16)
++    if (std::string(m_CamID, 4) == "QHY8")
++    {
++        if (hor == 1 && ver == 1)
++        {
++            BayerTP[2].setText("RGGB");
++            //SetCCDCapability(GetCCDCapability() | CCD_HAS_BAYER);
++        }
++        else
++        {
++            BayerTP[2].setText("MONO");
++            // SetCCDCapability(GetCCDCapability() & ~CCD_HAS_BAYER);
++        }
++
++    LOGF_INFO("QHY8: Bayer matrix set to %s for binning %dx%d", BayerTP[2].getText(), hor, ver);
++    }
++    ///---------------------------------------------------------------
+ 
+     return UpdateCCDFrame(PrimaryCCD.getSubX(), PrimaryCCD.getSubY(), PrimaryCCD.getSubW(), PrimaryCCD.getSubH());
+ }
