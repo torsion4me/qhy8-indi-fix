@@ -20,7 +20,7 @@ the QHY8 camera, or reboot and you ready to go.
 - ✅ Offset (0-255)
 - ✅ Binning (1x1, 2x2, 4x4)
 - ✅ Bayer pattern handling (GRGB for 1x1, MONO for binned)
-- ✅ Dual speed modes (High Quality / High Speed)
+- ✅ Dual speed modes (High Quality[0] / High Speed[1])
 - ❌ ROI/Subframing (full frame only)
 - ❌ Exposure abort (must complete)
 - ❌ Live streaming
