@@ -1,4 +1,8 @@
-# QHY8 Support for INDI 2.1.5+
+---
+# OBSOLETE working fix at https://github.com/torsion4me/indi-qhy8
+---
+
+# ~~QHY8 Support for INDI 2.1.5+~~
 
 ## Fixed 
 - ✅ Bayer pattern handling (RGGB for 1x1, MONO for binned)
